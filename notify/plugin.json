@@ -1,0 +1,20 @@
+{
+  "contract": 1,
+  "id": "notify",
+  "name": "Notifications",
+  "version": "0.1.0",
+  "licence": "GPL-3.0-or-later",
+  "kinds": ["notifier"],
+  "form": "python",
+  "entry": "curator_notify:AppriseNotifier",
+  "hosts": [],
+  "contacts": "the services you set",
+  "settings": [
+    {"key": "urls", "type": "text", "secret": true, "scope": "global", "label": "Where to send",
+     "note": "One or more Apprise addresses, separated by spaces, such as gotifys://gotify.example.org/token or ntfys://ntfy.sh/your-topic."},
+    {"key": "on_check", "type": "toggle", "default": true, "label": "After a check"},
+    {"key": "on_match", "type": "toggle", "default": true, "label": "After matching",
+     "note": "Says how many albums are ready and how many wait for review."},
+    {"key": "on_apply", "type": "toggle", "default": false, "label": "After applying or putting back"}
+  ]
+}

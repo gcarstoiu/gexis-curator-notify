@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+line-length = 100
+target-version = "py314"
+extend-exclude = ["build", "out"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = ["S101"]
+allowed-confusables = ["’", "…"]
+
+[lint.per-file-ignores]
+"tests/*.py" = ["S"]
+
+[lint.isort]
+known-third-party = ["gexis_curator"]
+known-first-party = ["curator_notify"]
