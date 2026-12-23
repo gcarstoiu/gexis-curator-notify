@@ -20,11 +20,28 @@ container of its own. It is installed from the curator's
   [Apprise wiki](https://github.com/caronc/apprise/wiki). The addresses hold tokens, so
   the curator keeps them as a secret and never shows them in full.
 - **After a check**, **After matching**, **After applying or putting back**: which
-  finished jobs send a message. Matching's message says how many albums are ready in the
-  preview and how many wait for review.
+  finished jobs send a message.
 
 **Send a test message** on the plugin's sheet sends one at once, whatever these say. If a
 message can't be sent, the plugin's row says why, without the address.
+
+## What a message holds, and who sees it
+
+- **The words** are the curator's: what was done, the library's name, up to three albums by
+  name (by its folder's name, for one without tags), and what waits for you.
+- **A picture**, from a curator that sends one: a strip of up to six covers of those
+  albums, as one small JPEG (`covers.jpg`).
+
+So the services you set under **Where to send**, and whoever runs them, see the names of
+your library and albums, and their covers. No path, file or track name is sent. To keep it
+all at home, use a service you run yourself, such as Gotify or your own ntfy server.
+
+Not every service takes pictures. In Apprise 2.4.0, the version this plugin carries, ntfy,
+Telegram, Discord, Pushover, email and Matrix do; Gotify and Home Assistant don't, and get
+the words alone. With several addresses, each gets what it takes. If a service refuses the
+picture, as an ntfy server set up without attachments does, the words are sent again
+without it. A service that sends the words before the picture, such as Discord, may then
+show the words twice.
 
 ## Building the package
 
@@ -38,8 +55,8 @@ licence in `LICENSES/`. Requests, urllib3, certifi and PyYAML, which Apprise als
 are in the curator's image and are not carried. The curator's packer runs the same check
 the catalogue runs, and gives the same bytes from the same files.
 
-The tests run against the built package, with a stand-in for a Gotify server on
-127.0.0.1:
+The tests run against the built package, with stand-ins for a Gotify and an ntfy server
+on 127.0.0.1:
 
 ```sh
 <the same Python> -m pytest tests
