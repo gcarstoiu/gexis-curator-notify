@@ -6,6 +6,10 @@ addresses set under Where to send. A test message always goes; the others only f
 the events whose toggle is on. Anything that keeps a message from being sent raises,
 with a reason that never holds an address or its token: the curator keeps the reason
 for the plugin's row.
+
+A message may bring a picture, the covers of its albums. It goes as an attachment where
+the service takes one; a service that doesn't, or that refuses this one, gets the words
+alone.
 """
 
 from __future__ import annotations
@@ -13,10 +17,14 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 import apprise
+from apprise.attachment.memory import AttachMemory
+
+log = logging.getLogger(__name__)
 
 # Each event's toggle; applying and putting back share one.
 TOGGLES = {"check": "on_check", "match": "on_match", "apply": "on_apply", "undo": "on_apply"}
@@ -53,6 +61,23 @@ def _scheme(address: str) -> str:
     return scheme if re.fullmatch(r"[A-Za-z][A-Za-z0-9+.-]{0,30}", scheme) else "unknown"
 
 
+def _picture(path: Any) -> bytes | None:
+    """The message's picture, read before anything is sent; none when there is none (a
+    curator from before it doesn't name one) or it can't be read."""
+    if not path:
+        return None
+    try:
+        return Path(str(path)).read_bytes() or None
+    except OSError as error:
+        log.warning("The picture couldn't be read: %s", type(error).__name__)
+        return None
+
+
+def _asset() -> apprise.AppriseAsset:
+    # Kept in memory only: the plugin writes no files.
+    return apprise.AppriseAsset(storage_mode="memory")
+
+
 class AppriseNotifier:
     def __init__(self, settings: Mapping[str, Any]) -> None:
         self.settings = dict(settings)
@@ -65,8 +90,7 @@ class AppriseNotifier:
             return
         if not self.addresses:
             raise ValueError("No address is set: add one under Where to send.")
-        # Kept in memory only: the plugin writes no files.
-        sender = apprise.Apprise(asset=apprise.AppriseAsset(storage_mode="memory"))
+        sender = apprise.Apprise(asset=_asset())
         for address in self.addresses:
             with apprise.LogCapture(level=logging.WARNING, fmt="%(message)s"):
                 added = sender.add(address)
@@ -74,9 +98,37 @@ class AppriseNotifier:
                 raise ValueError(
                     f"Apprise can’t read an address of the kind {_scheme(address)}://."
                 )
-        with apprise.LogCapture(level=logging.WARNING, fmt="%(message)s") as captured:
-            sent = sender.notify(title=str(message["title"]), body=str(message["body"]))
-        if not sent:
+        picture = _picture(message.get("picture"))
+        # Each on its own, so that one refusing the picture is asked again without it and
+        # the others don't get the message twice.
+        reasons = [self._send(service, message, picture) for service in sender]
+        failed = [reason for reason in reasons if reason is not None]
+        if failed:
+            raise RuntimeError(f"Not sent: {' '.join(failed)}")
+
+    def _send(self, service: Any, message: Mapping[str, Any], picture: bytes | None) -> str | None:
+        """Send to one address: None once it has the words, else why it hasn't."""
+        one = apprise.Apprise(asset=_asset())
+        one.add(service)
+        tries: list[AttachMemory | None] = [None]
+        if picture and service.attachment_support:
+            strip = AttachMemory(content=picture, name="covers.jpg", mimetype="image/jpeg")
+            tries.insert(0, strip)
+        reason = ""
+        for attach in tries:
+            with apprise.LogCapture(level=logging.WARNING, fmt="%(message)s") as captured:
+                sent = one.notify(
+                    title=str(message["title"]),
+                    body=str(message["body"]),
+                    # Plain text: an album may be named with any sign, which Apprise then
+                    # escapes for a service that shows HTML or Markdown.
+                    body_format=apprise.NotifyFormat.TEXT,
+                    attach=attach,
+                )
+            if sent:
+                if reason:
+                    log.warning("The picture wasn’t taken, so the words went alone: %s", reason)
+                return None
             said = " ".join(line.strip() for line in captured.getvalue().splitlines())
             reason = scrub(said, self.addresses) or "Apprise gave no reason."
-            raise RuntimeError(f"Not sent: {reason}")
+        return reason

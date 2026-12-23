@@ -2,7 +2,7 @@
   "contract": 1,
   "id": "notify",
   "name": "Notifications",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "licence": "GPL-3.0-or-later",
   "kinds": ["notifier"],
   "form": "python",
@@ -11,10 +11,10 @@
   "contacts": "the services you set",
   "settings": [
     {"key": "urls", "type": "text", "secret": true, "scope": "global", "label": "Where to send",
-     "note": "One or more Apprise addresses, separated by spaces, such as gotifys://gotify.example.org/token or ntfys://ntfy.sh/your-topic."},
+     "note": "One or more Apprise addresses, separated by spaces, such as gotifys://gotify.example.org/token or ntfys://ntfy.sh/your-topic. Messages name your albums and may show their covers, so these services see both."},
     {"key": "on_check", "type": "toggle", "default": true, "label": "After a check"},
     {"key": "on_match", "type": "toggle", "default": true, "label": "After matching",
-     "note": "Says how many albums are ready and how many wait for review."},
+     "note": "Says how many folders are sure, and which wait for you to pick a release."},
     {"key": "on_apply", "type": "toggle", "default": false, "label": "After applying or putting back"}
   ]
 }
